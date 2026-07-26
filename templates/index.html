@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart Traffic Control — Green Corridor System</title>
+
+<style>
+@import url(
+  'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap'
+);
+
+:root {
+  --bg: #050a0f;
+  --bg2: #0a1520;
+  --bg3: #0f1e2e;
+  --border: #1a3a5c;
+
+  --accent: #00d4ff;
+  --green: #00ff88;
+  --red: #ff3344;
+  --amber: #ffaa00;
+  --purple: #bd72ff;
+
+  --text: #c8e0f0;
+  --textdim: #4a6a8a;
+
+  --mono: 'Share Tech Mono', monospace;
+  --head: 'Rajdhani', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--head);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 212, 255, 0.015) 2px,
+    rgba(0, 212, 255, 0.015) 4px
+  );
+
+  pointer-events: none;
+  z-index: 1000;
+}
+
+
+/* -------------------------------------------------------
+   Header
+------------------------------------------------------- */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 14px 28px;
+
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+}
+
+.logo span {
+  color: var(--green);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-button {
+  padding: 7px 12px;
+
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+
+  color: var(--amber);
+  background: rgba(255, 170, 0, 0.08);
+
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.voice-button:hover {
+  background: rgba(255, 170, 0, 0.18);
+}
+
+.voice-button.enabled {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.1);
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.25);
+}
+
+.voice-language-select {
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text);
+  background: var(--bg3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-family: var(--mono);
+  font-size: 12px;
+
+  padding: 6px 14px;
+
+  border-radius: 2px;
+  border: 1px solid var(--border);
+
+  background: var(--bg3);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
+}
+
+
+/* -------------------------------------------------------
+   Main layout
+------------------------------------------------------- */
+
+.main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  grid-template-rows: auto 1fr;
+
+  gap: 16px;
+  padding: 16px 20px;
+
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+
+/* -------------------------------------------------------
+   Mode banner
+------------------------------------------------------- */
+
+.mode-banner {
+  grid-column: 1 / -1;
+
+  padding: 12px 20px;
+
+  border-radius: 3px;
+  border-left: 4px solid var(--accent);
+
+  background: var(--bg3);
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 2px;
+
+  transition: all 0.4s;
+}
+
+.mode-banner.emergency {
+  border-left-color: var(--red);
+  background: rgba(255, 51, 68, 0.08);
+}
+
+.mode-banner.corridor {
+  border-left-color: var(--green);
+  background: rgba(0, 255, 136, 0.06);
+}
+
+.mode-banner.checking {
+  border-left-color: var(--amber);
+  background: rgba(255, 170, 0, 0.06);
+}
+
+@keyframes blink-border {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.banner-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+
+/* -------------------------------------------------------
+   Left column
+------------------------------------------------------- */
+
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+
+/* -------------------------------------------------------
+   Video panel
+------------------------------------------------------- */
+
+.video-panel {
+  position: relative;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  overflow: hidden;
+  background: #000;
+}
+
+.video-panel img {
+  width: 100%;
+  display: block;
+}
+
+.video-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+
+  z-index: 10;
+
+  padding: 4px 8px;
+  border-radius: 2px;
+
+  color: var(--accent);
+  background: rgba(5, 10, 15, 0.75);
+
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+
+/* -------------------------------------------------------
+   Laptop voice announcement status
+------------------------------------------------------- */
+
+.announcement-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 58px;
+  padding: 10px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg2);
+
+  transition:
+    border-color 0.25s,
+    background 0.25s;
+}
+
+.announcement-strip.active {
+  border-color: rgba(255, 170, 0, 0.75);
+  background: rgba(255, 170, 0, 0.05);
+}
+
+.announcement-indicator {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: var(--textdim);
+}
+
+.announcement-strip.enabled .announcement-indicator {
+  background: var(--green);
+}
+
+.announcement-strip.active .announcement-indicator {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 170, 0, 0.65);
+}
+
+.announcement-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.announcement-label {
+  margin-bottom: 3px;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.announcement-text {
+  color: var(--text);
+
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.announcement-state {
+  flex-shrink: 0;
+
+  padding: 4px 8px;
+
+  border: 1px solid var(--border);
+  border-radius: 2px;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.announcement-strip.enabled .announcement-state {
+  color: var(--green);
+  border-color: rgba(0, 255, 136, 0.45);
+}
+
+.announcement-strip.active .announcement-state {
+  color: var(--amber);
+  border-color: rgba(255, 170, 0, 0.55);
+}
+
+
+
+
+/* -------------------------------------------------------
+   Visual + siren verification
+------------------------------------------------------- */
+
+.verification-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.verification-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(26, 58, 92, 0.6);
+
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.verification-row:last-of-type {
+  border-bottom: 0;
+}
+
+.verification-name {
+  color: var(--textdim);
+  letter-spacing: 1px;
+}
+
+.verification-value {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.verification-value.waiting {
+  color: var(--amber);
+}
+
+.verification-value.success {
+  color: var(--green);
+}
+
+.verification-value.error {
+  color: var(--red);
+}
+
+.authorization-control {
+  margin-top: 4px;
+}
+
+.authorization-control label {
+  display: block;
+  margin-bottom: 5px;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.authorization-control select {
+  width: 100%;
+
+  padding: 8px 9px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  color: var(--text);
+  background: var(--bg3);
+
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.microphone-detail {
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+
+/* -------------------------------------------------------
+   Intersection map
+------------------------------------------------------- */
+
+.intersection-panel {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg2);
+
+  padding: 16px;
+}
+
+.panel-title {
+  margin-bottom: 14px;
+
+  color: var(--textdim);
+
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.intersection-viz {
+  position: relative;
+
+  width: 100%;
+  max-width: 340px;
+
+  aspect-ratio: 1;
+
+  margin: 0 auto;
+}
+
+.road-h,
+.road-v {
+  position: absolute;
+
+  border: 1px solid #2a2a2a;
+  background: #1a1a1a;
+}
+
+.road-h {
+  left: 0;
+  right: 0;
+  top: 50%;
+
+  height: 30%;
+
+  transform: translateY(-50%);
+}
+
+.road-v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+
+  width: 30%;
+
+  transform: translateX(-50%);
+}
+
+.center-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+
+  z-index: 3;
+
+  width: 30%;
+  height: 30%;
+
+  transform: translate(-50%, -50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #333;
+  background: #222;
+}
+
+.center-label {
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.lane-label {
+  position: absolute;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+
+  transition: color 0.3s;
+}
+
+.lane-label.north {
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lane-label.south {
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lane-label.west {
+  left: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lane-label.east {
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tl-group {
+  position: absolute;
+  z-index: 5;
+
+  display: flex;
+  gap: 4px;
+}
+
+.tl-group.north {
+  top: 12%;
+  left: 50%;
+
+  flex-direction: column;
+  align-items: center;
+
+  transform: translateX(-50%);
+}
+
+.tl-group.south {
+  bottom: 12%;
+  left: 50%;
+
+  flex-direction: column;
+  align-items: center;
+
+  transform: translateX(-50%);
+}
+
+.tl-group.west {
+  left: 12%;
+  top: 50%;
+
+  align-items: center;
+
+  transform: translateY(-50%);
+}
+
+.tl-group.east {
+  right: 12%;
+  top: 50%;
+
+  align-items: center;
+
+  transform: translateY(-50%);
+}
+
+.light-dot {
+  width: 14px;
+  height: 14px;
+
+  border: 1px solid #333;
+  border-radius: 50%;
+
+  background: #111;
+
+  transition: all 0.3s;
+}
+
+.light-dot.r.on {
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red);
+}
+
+.light-dot.y.on {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.light-dot.g.on {
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+
+.amb-arrow {
+  position: absolute;
+  z-index: 6;
+
+  font-size: 20px;
+
+  opacity: 0;
+
+  filter: drop-shadow(0 0 6px var(--green));
+
+  transition: opacity 0.4s;
+  animation: amb-bounce 0.6s infinite alternate;
+}
+
+.amb-arrow.visible {
+  opacity: 1;
+}
+
+.amb-arrow.north {
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.amb-arrow.south {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+.amb-arrow.west {
+  left: 3%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.amb-arrow.east {
+  right: 3%;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+}
+
+@keyframes amb-bounce {
+  from {
+    margin-top: 0;
+  }
+
+  to {
+    margin-top: -4px;
+  }
+}
+
+.zone-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+
+  z-index: 4;
+
+  width: 30%;
+  height: 30%;
+
+  transform: translate(-50%, -50%);
+
+  border: 2px solid transparent;
+  border-radius: 2px;
+
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+
+.zone-indicator.clear {
+  border-color: rgba(0, 255, 136, 0.5);
+  box-shadow: inset 0 0 20px rgba(0, 255, 136, 0.1);
+}
+
+.zone-indicator.blocked {
+  border-color: rgba(255, 51, 68, 0.6);
+  box-shadow: inset 0 0 20px rgba(255, 51, 68, 0.15);
+
+  animation: zone-blink 0.6s infinite;
+}
+
+@keyframes zone-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+
+/* -------------------------------------------------------
+   Right column
+------------------------------------------------------- */
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  padding: 12px 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg2);
+}
+
+.card-label {
+  margin-bottom: 6px;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.card-value {
+  color: var(--accent);
+
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+
+  transition: color 0.3s;
+}
+
+.card-value.green {
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
+}
+
+.card-value.red {
+  color: var(--red);
+  text-shadow: 0 0 10px rgba(255, 51, 68, 0.4);
+}
+
+.card-value.amber {
+  color: var(--amber);
+}
+
+.card-value.normal {
+  color: var(--accent);
+}
+
+.signal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sig-card {
+  padding: 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg3);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.sig-name {
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.sig-lights {
+  display: flex;
+  gap: 5px;
+}
+
+.sig-dot {
+  width: 12px;
+  height: 12px;
+
+  border: 1px solid #333;
+  border-radius: 50%;
+
+  background: #111;
+
+  transition: all 0.3s;
+}
+
+.sig-dot.r.on {
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+}
+
+.sig-dot.y.on {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+}
+
+.sig-dot.g.on {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.sig-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+
+  transition: color 0.3s;
+}
+
+.buzzer-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg3);
+
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.buzzer-icon {
+  width: 10px;
+  height: 10px;
+
+  border-radius: 50%;
+
+  background: var(--textdim);
+
+  transition: all 0.2s;
+}
+
+.buzzer-icon.on {
+  background: var(--red);
+  box-shadow: 0 0 12px var(--red);
+
+  animation: buzz 0.3s infinite alternate;
+}
+
+@keyframes buzz {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.4);
+  }
+}
+
+.log-panel {
+  flex: 1;
+  min-height: 0;
+
+  padding: 12px 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: var(--bg2);
+}
+
+.log-scroll {
+  height: 120px;
+
+  overflow-y: auto;
+
+  color: var(--textdim);
+
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.log-entry {
+  display: flex;
+  gap: 8px;
+}
+
+.log-entry.emg {
+  color: var(--red);
+}
+
+.log-entry.ok {
+  color: var(--green);
+}
+
+.log-entry.inf {
+  color: var(--accent);
+}
+
+.log-time {
+  flex-shrink: 0;
+  color: var(--textdim);
+}
+
+
+
+/* -------------------------------------------------------
+   Emergency analytics
+------------------------------------------------------- */
+
+.analytics-section {
+  grid-column: 1 / -1;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg2);
+}
+
+.analytics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.download-button {
+  padding: 7px 11px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
+  color: var(--green);
+  background: rgba(0, 255, 136, 0.06);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-decoration: none;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.analytics-metric {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg3);
+}
+
+.analytics-metric-label {
+  min-height: 26px;
+  color: var(--textdim);
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+}
+
+.analytics-metric-value {
+  margin-top: 5px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.analytics-table-wrap {
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.analytics-table th,
+.analytics-table td {
+  padding: 8px 7px;
+  border-bottom: 1px solid rgba(26, 58, 92, 0.65);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.analytics-table th {
+  color: var(--textdim);
+  letter-spacing: 1px;
+}
+
+.analytics-table td {
+  color: var(--text);
+}
+
+.analytics-empty {
+  padding: 18px;
+  color: var(--textdim);
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .analytics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+/* -------------------------------------------------------
+   Footer
+------------------------------------------------------- */
+
+footer {
+  display: flex;
+  justify-content: space-between;
+
+  padding: 8px 28px;
+
+  border-top: 1px solid var(--border);
+
+  color: var(--textdim);
+  background: var(--bg2);
+
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+
+/* -------------------------------------------------------
+   Responsive layout
+------------------------------------------------------- */
+
+@media (max-width: 950px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+
+  .right-col {
+    grid-column: 1;
+  }
+
+  header {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    SMART<span>TRAFFIC</span> // GREEN CORRIDOR
+  </div>
+
+  <div class="header-actions">
+
+    <select
+      class="voice-language-select"
+      id="voice-language"
+      aria-label="Voice announcement language"
+    >
+      <option value="hi-IN" selected>हिंदी आवाज़</option>
+      <option value="en-IN">English voice</option>
+    </select>
+
+    <button
+      type="button"
+      class="voice-button"
+      id="voice-toggle"
+    >
+      ENABLE VOICE ALERTS
+    </button>
+
+    <div class="status-pill">
+      <div class="pulse-dot"></div>
+
+      <span id="hdr-mode">NORMAL</span>
+
+      <span>·</span>
+
+      <span id="hdr-time">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+
+<div class="main">
+
+  <!-- Mode banner -->
+  <div class="mode-banner" id="mode-banner">
+    <span
+      class="banner-label"
+      id="banner-label"
+      style="
+        background: rgba(0,212,255,0.15);
+        color: #00d4ff;
+      "
+    >
+      NORMAL
+    </span>
+
+    <span id="banner-text">
+      Normal traffic cycle running — all lanes operating
+    </span>
+  </div>
+
+
+  <!-- Left column -->
+  <div class="left-col">
+
+    <!-- Live video -->
+    <div class="video-panel">
+
+      <img
+        src="/video_feed"
+        alt="Live camera feed"
+      >
+
+      <div class="video-overlay">
+        LIVE · CAM 01
+      </div>
+
+    </div>
+
+    <!-- Laptop public-address status -->
+    <div
+      class="announcement-strip"
+      id="announcement-strip"
+      aria-live="polite"
+    >
+      <div class="announcement-indicator"></div>
+
+      <div class="announcement-copy">
+        <div class="announcement-label">
+          LAPTOP PUBLIC-ADDRESS DEMO
+        </div>
+
+        <div
+          class="announcement-text"
+          id="announcement-text"
+        >
+          Enable voice alerts to begin announcements.
+        </div>
+      </div>
+
+      <div
+        class="announcement-state"
+        id="announcement-state"
+      >
+        DISABLED
+      </div>
+    </div>
+
+
+    <!-- Intersection visualizer -->
+    <div class="intersection-panel">
+
+      <div class="panel-title">
+        Intersection Map
+      </div>
+
+      <div class="intersection-viz">
+
+        <div class="road-h"></div>
+        <div class="road-v"></div>
+
+        <div class="center-box">
+          <div class="center-label" id="zone-text">
+            ZONE<br>CLEAR
+          </div>
+        </div>
+
+        <div
+          class="zone-indicator clear"
+          id="zone-indicator"
+        ></div>
+
+        <div class="lane-label north" id="lbl-north">N</div>
+        <div class="lane-label south" id="lbl-south">S</div>
+        <div class="lane-label west" id="lbl-west">W</div>
+        <div class="lane-label east" id="lbl-east">E</div>
+
+        <div class="amb-arrow north" id="amb-north">▲</div>
+        <div class="amb-arrow south" id="amb-south">▲</div>
+        <div class="amb-arrow west" id="amb-west">▲</div>
+        <div class="amb-arrow east" id="amb-east">▲</div>
+
+        <div class="tl-group north">
+          <div class="light-dot r" id="viz-north-r"></div>
+          <div class="light-dot y" id="viz-north-y"></div>
+          <div class="light-dot g" id="viz-north-g"></div>
+        </div>
+
+        <div class="tl-group south">
+          <div class="light-dot r" id="viz-south-r"></div>
+          <div class="light-dot y" id="viz-south-y"></div>
+          <div class="light-dot g" id="viz-south-g"></div>
+        </div>
+
+        <div class="tl-group west">
+          <div class="light-dot r" id="viz-west-r"></div>
+          <div class="light-dot y" id="viz-west-y"></div>
+          <div class="light-dot g" id="viz-west-g"></div>
+        </div>
+
+        <div class="tl-group east">
+          <div class="light-dot r" id="viz-east-r"></div>
+          <div class="light-dot y" id="viz-east-y"></div>
+          <div class="light-dot g" id="viz-east-g"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- Right column -->
+  <div class="right-col">
+
+    <div class="card">
+      <div class="card-label">
+        AMBULANCE DETECTED
+      </div>
+
+      <div
+        class="card-value normal"
+        id="amb-status"
+      >
+        NO
+      </div>
+    </div>
+
+
+    <div class="card">
+      <div class="card-label">
+        SYSTEM MODE
+      </div>
+
+      <div
+        class="card-value normal"
+        id="sys-mode"
+      >
+        NORMAL
+      </div>
+    </div>
+
+
+    <div class="card">
+      <div class="card-label">
+        ACTIVE CORRIDOR
+      </div>
+
+      <div
+        class="card-value normal"
+        id="emg-lane"
+      >
+        —
+      </div>
+    </div>
+
+
+
+
+    <div class="card verification-card">
+      <div class="card-label">
+        EMERGENCY VERIFICATION
+      </div>
+
+      <div class="verification-row">
+        <span class="verification-name">VISUAL DETECTION</span>
+        <span
+          class="verification-value waiting"
+          id="visual-verification"
+        >
+          WAITING
+        </span>
+      </div>
+
+      <div class="verification-row">
+        <span class="verification-name">SIREN INPUT</span>
+        <span
+          class="verification-value waiting"
+          id="siren-verification"
+        >
+          WAITING
+        </span>
+      </div>
+
+      <div class="verification-row">
+        <span class="verification-name">AUTHORIZATION</span>
+        <span
+          class="verification-value waiting"
+          id="authorization-verification"
+        >
+          WAITING
+        </span>
+      </div>
+
+      <div class="authorization-control">
+        <label for="authorization-mode">
+          DEMONSTRATION MODE
+        </label>
+
+        <select id="authorization-mode">
+          <option value="VISUAL_AND_SIREN">
+            Visual detection + siren
+          </option>
+
+          <option value="VISUAL_ONLY">
+            Visual detection only
+          </option>
+        </select>
+      </div>
+
+      <div
+        class="microphone-detail"
+        id="microphone-detail"
+      >
+        Waiting for microphone status...
+      </div>
+    </div>
+
+
+    <div class="buzzer-bar">
+      <div
+        class="buzzer-icon"
+        id="buzzer-icon"
+      ></div>
+
+      <span
+        style="
+          font-size: 10px;
+          letter-spacing: 2px;
+          color: var(--textdim);
+        "
+      >
+        EMERGENCY BUZZER
+      </span>
+
+      <span
+        id="buzzer-text"
+        style="
+          margin-left: auto;
+          color: var(--textdim);
+        "
+      >
+        OFF
+      </span>
+    </div>
+
+
+    <div class="card" style="padding: 12px">
+
+      <div
+        class="card-label"
+        style="margin-bottom: 10px"
+      >
+        SIGNAL STATES
+      </div>
+
+      <div class="signal-grid">
+
+        <div class="sig-card">
+          <div class="sig-name">NORTH</div>
+
+          <div class="sig-lights">
+            <div class="sig-dot r" id="sg-north-r"></div>
+            <div class="sig-dot y" id="sg-north-y"></div>
+            <div class="sig-dot g" id="sg-north-g"></div>
+          </div>
+
+          <div class="sig-text" id="sg-north-txt">
+            RED
+          </div>
+        </div>
+
+
+        <div class="sig-card">
+          <div class="sig-name">SOUTH</div>
+
+          <div class="sig-lights">
+            <div class="sig-dot r" id="sg-south-r"></div>
+            <div class="sig-dot y" id="sg-south-y"></div>
+            <div class="sig-dot g" id="sg-south-g"></div>
+          </div>
+
+          <div class="sig-text" id="sg-south-txt">
+            RED
+          </div>
+        </div>
+
+
+        <div class="sig-card">
+          <div class="sig-name">EAST</div>
+
+          <div class="sig-lights">
+            <div class="sig-dot r" id="sg-east-r"></div>
+            <div class="sig-dot y" id="sg-east-y"></div>
+            <div class="sig-dot g" id="sg-east-g"></div>
+          </div>
+
+          <div class="sig-text" id="sg-east-txt">
+            RED
+          </div>
+        </div>
+
+
+        <div class="sig-card">
+          <div class="sig-name">WEST</div>
+
+          <div class="sig-lights">
+            <div class="sig-dot r" id="sg-west-r"></div>
+            <div class="sig-dot y" id="sg-west-y"></div>
+            <div class="sig-dot g" id="sg-west-g"></div>
+          </div>
+
+          <div class="sig-text" id="sg-west-txt">
+            RED
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <div class="log-panel">
+      <div class="panel-title">
+        Event Log
+      </div>
+
+      <div class="log-scroll" id="log"></div>
+    </div>
+
+  </div>
+
+  <!-- Emergency analytics -->
+  <section class="analytics-section">
+
+    <div class="analytics-header">
+      <div>
+        <div class="panel-title" style="margin-bottom:4px">
+          Emergency Analytics
+        </div>
+
+        <div class="microphone-detail">
+          Live values calculated from emergency_events.csv
+        </div>
+      </div>
+
+      <a class="download-button" href="/download_events">
+        DOWNLOAD CSV
+      </a>
+    </div>
+
+    <div class="analytics-grid">
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">TOTAL EVENTS</div>
+        <div class="analytics-metric-value" id="metric-total">0</div>
+      </div>
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">COMPLETED EVENTS</div>
+        <div class="analytics-metric-value" id="metric-completed">0</div>
+      </div>
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">AVG RESPONSE TIME</div>
+        <div class="analytics-metric-value" id="metric-response">—</div>
+      </div>
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">AVG CORRIDOR TIME</div>
+        <div class="analytics-metric-value" id="metric-corridor">—</div>
+      </div>
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">MOST ACTIVE LANE</div>
+        <div class="analytics-metric-value" id="metric-lane">—</div>
+      </div>
+
+      <div class="analytics-metric">
+        <div class="analytics-metric-label">AVG SIREN CONFIDENCE</div>
+        <div class="analytics-metric-value" id="metric-siren">—</div>
+      </div>
+
+    </div>
+
+    <div class="panel-title">Recent Emergency Events</div>
+
+    <div class="analytics-table-wrap">
+      <table class="analytics-table">
+        <thead>
+          <tr>
+            <th>EVENT</th>
+            <th>DATE / TIME</th>
+            <th>LANE</th>
+            <th>RESPONSE</th>
+            <th>CORRIDOR</th>
+            <th>SIREN</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+
+        <tbody id="analytics-events-body">
+          <tr>
+            <td class="analytics-empty" colspan="7">
+              No completed emergency events yet.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+
+</div>
+
+
+<footer>
+  <span>
+    AI TRAFFIC CONTROL v2.4 — ANALYTICS + HINDI VOICE
+  </span>
+
+  <span id="ft-poll">
+    POLLING 500ms
+  </span>
+</footer>
+
+
+<script>
+const MODES = {
+  NORMAL: {
+    cls: "normal",
+    banner: "normal",
+    label: "NORMAL",
+    text: "Normal traffic cycle — all lanes operating"
+  },
+
+  ALL_RED_CLEARING: {
+    cls: "red",
+    banner: "emergency",
+    label: "ALL RED",
+    text: "Emergency detected — all lanes are stopping"
+  },
+
+  INTERSECTION_CHECK: {
+    cls: "amber",
+    banner: "checking",
+    label: "CHECKING",
+    text: "Checking whether the intersection is clear"
+  },
+
+  AMBULANCE_GREEN: {
+    cls: "green",
+    banner: "corridor",
+    label: "CORRIDOR",
+    text: "Green corridor active — ambulance route open"
+  },
+
+  AMBULANCE_EXIT: {
+    cls: "green",
+    banner: "corridor",
+    label: "EXITING",
+    text: "Holding the emergency corridor open"
+  },
+
+  RESUME_CLEAR: {
+    cls: "amber",
+    banner: "checking",
+    label: "RESUMING",
+    text: "Restoring the normal traffic cycle"
+  }
+};
+
+
+const SIGNAL_COLORS = {
+  RED: "var(--red)",
+  YELLOW: "var(--amber)",
+  GREEN: "var(--green)"
+};
+
+
+const LANES = [
+  "NORTH",
+  "SOUTH",
+  "EAST",
+  "WEST"
+];
+
+
+let lastMode = null;
+let voiceEnabled = false;
+let lastVoiceKey = "";
+let availableVoices = [];
+
+const logElement = document.getElementById("log");
+const voiceButton = document.getElementById("voice-toggle");
+const voiceLanguageSelect = document.getElementById(
+  "voice-language"
+);
+
+const authorizationModeSelect = document.getElementById(
+  "authorization-mode"
+);
+
+
+
+function currentTime() {
+  return new Date().toLocaleTimeString(
+    "en-GB",
+    { hour12: false }
+  );
+}
+
+
+function addLog(message, type = "inf") {
+  const row = document.createElement("div");
+
+  row.className = `log-entry ${type}`;
+
+  row.innerHTML = `
+    <span class="log-time">${currentTime()}</span>
+    <span>${message}</span>
+  `;
+
+  logElement.prepend(row);
+
+  if (logElement.children.length > 60) {
+    logElement.lastChild.remove();
+  }
+}
+
+
+function setSignal(lane, signal) {
+  const laneKey = lane.toLowerCase();
+  const signalName = signal
+    ? signal.toUpperCase()
+    : "RED";
+
+  ["r", "y", "g"].forEach(letter => {
+    const requiredSignal =
+      letter === "r"
+        ? "RED"
+        : letter === "y"
+          ? "YELLOW"
+          : "GREEN";
+
+    const mapDot = document.getElementById(
+      `viz-${laneKey}-${letter}`
+    );
+
+    const cardDot = document.getElementById(
+      `sg-${laneKey}-${letter}`
+    );
+
+    if (mapDot) {
+      mapDot.classList.toggle(
+        "on",
+        signalName === requiredSignal
+      );
+    }
+
+    if (cardDot) {
+      cardDot.classList.toggle(
+        "on",
+        signalName === requiredSignal
+      );
+    }
+  });
+
+  const text = document.getElementById(
+    `sg-${laneKey}-txt`
+  );
+
+  if (text) {
+    text.textContent = signalName;
+
+    text.style.color =
+      SIGNAL_COLORS[signalName]
+      || "var(--textdim)";
+  }
+
+  const label = document.getElementById(
+    `lbl-${laneKey}`
+  );
+
+  if (label) {
+    label.style.color =
+      signalName === "GREEN"
+        ? "var(--green)"
+        : signalName === "YELLOW"
+          ? "var(--amber)"
+          : "var(--red)";
+  }
+}
+
+
+function updateAmbulanceArrow(lane, visible) {
+  LANES.forEach(currentLane => {
+    const arrow = document.getElementById(
+      `amb-${currentLane.toLowerCase()}`
+    );
+
+    if (arrow) {
+      arrow.classList.toggle(
+        "visible",
+        visible && currentLane === lane
+      );
+    }
+  });
+}
+
+
+function loadVoices() {
+  availableVoices = window.speechSynthesis
+    ? window.speechSynthesis.getVoices()
+    : [];
+}
+
+
+function chooseAnnouncementVoice(language) {
+  if (!availableVoices.length) {
+    return null;
+  }
+
+  const exactVoice = availableVoices.find(
+    voice => voice.lang === language
+  );
+
+  if (exactVoice) {
+    return exactVoice;
+  }
+
+  const languagePrefix = language.split("-")[0];
+
+  return (
+    availableVoices.find(
+      voice => voice.lang.startsWith(languagePrefix)
+    )
+    || availableVoices.find(
+      voice => voice.lang === "en-IN"
+    )
+    || availableVoices.find(
+      voice => voice.lang.startsWith("en")
+    )
+    || availableVoices[0]
+  );
+}
+
+
+function speakMessage(key, message, language) {
+  if (
+    !voiceEnabled
+    || !message
+    || !window.speechSynthesis
+    || key === lastVoiceKey
+  ) {
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(message);
+  const selectedVoice = chooseAnnouncementVoice(language);
+
+  if (selectedVoice) {
+    speech.voice = selectedVoice;
+    speech.lang = selectedVoice.lang;
+  } else {
+    speech.lang = language;
+  }
+
+  speech.rate = 0.92;
+  speech.pitch = 0.95;
+  speech.volume = 1;
+
+  window.speechSynthesis.speak(speech);
+  lastVoiceKey = key;
+
+  addLog("Voice announcement played", "inf");
+}
+
+
+function updateAnnouncementStrip(data) {
+  const strip = document.getElementById(
+    "announcement-strip"
+  );
+
+  const state = document.getElementById(
+    "announcement-state"
+  );
+
+  const text = document.getElementById(
+    "announcement-text"
+  );
+
+  const voiceActive = Boolean(data.voice_active);
+  const mode = data.mode || "NORMAL";
+
+  if (mode === "NORMAL" && !data.ambulance) {
+    lastVoiceKey = "";
+  }
+
+  strip.className =
+    "announcement-strip"
+    + (voiceEnabled ? " enabled" : "")
+    + (voiceEnabled && voiceActive ? " active" : "");
+
+  if (!voiceEnabled) {
+    state.textContent = "DISABLED";
+    text.textContent =
+      "Enable voice alerts to use the laptop speaker.";
+    return;
+  }
+
+  if (voiceActive) {
+    state.textContent = "ANNOUNCING";
+    text.textContent =
+      data.voice_status
+      || "Playing emergency traffic instruction.";
+
+    const selectedLanguage = voiceLanguageSelect.value;
+
+    const selectedMessage =
+      selectedLanguage === "hi-IN"
+        ? (
+            data.voice_message_hi
+            || data.voice_message
+            || ""
+          )
+        : (
+            data.voice_message_en
+            || data.voice_message
+            || ""
+          );
+
+    speakMessage(
+      `${
+        data.voice_key
+        || `${data.mode}:${data.emergency_lane || "NONE"}`
+      }:${selectedLanguage}`,
+      selectedMessage,
+      selectedLanguage
+    );
+
+    return;
+  }
+
+  state.textContent = "READY";
+  text.textContent =
+    data.voice_status
+    || "Voice announcement system ready.";
+}
+
+
+
+
+function setVerificationValue(elementId, text, stateClass) {
+  const element = document.getElementById(elementId);
+
+  element.textContent = text;
+  element.className = `verification-value ${stateClass}`;
+}
+
+
+function updateVerificationPanel(data) {
+  const visualDetected = Boolean(data.visual_detected);
+  const sirenDetected = Boolean(data.siren_detected);
+  const authorized = Boolean(data.emergency_authorized);
+
+  setVerificationValue(
+    "visual-verification",
+    visualDetected ? "CONFIRMED" : "WAITING",
+    visualDetected ? "success" : "waiting"
+  );
+
+  const microphoneError = data.microphone_error || "";
+
+  if (microphoneError) {
+    setVerificationValue(
+      "siren-verification",
+      "MIC ERROR",
+      "error"
+    );
+  } else {
+    setVerificationValue(
+      "siren-verification",
+      sirenDetected ? "DETECTED" : "NOT DETECTED",
+      sirenDetected ? "success" : "waiting"
+    );
+  }
+
+  const authorizationText =
+    data.authorization_status === "GRANTED"
+      ? "GRANTED"
+      : data.authorization_status === "GRANTED_VISUAL_ONLY"
+        ? "DEMO GRANTED"
+        : data.authorization_status === "WAITING_FOR_SIREN"
+          ? "AWAITING SIREN"
+          : "WAITING";
+
+  setVerificationValue(
+    "authorization-verification",
+    authorizationText,
+    authorized ? "success" : "waiting"
+  );
+
+  const backendMode =
+    data.authorization_mode || "VISUAL_AND_SIREN";
+
+  if (authorizationModeSelect.value !== backendMode) {
+    authorizationModeSelect.value = backendMode;
+  }
+
+  const detail = document.getElementById(
+    "microphone-detail"
+  );
+
+  if (microphoneError) {
+    detail.textContent = microphoneError;
+    return;
+  }
+
+  const confidence = Math.round(
+    Number(data.siren_confidence || 0) * 100
+  );
+
+  const frequency = Math.round(
+    Number(data.siren_peak_frequency || 0)
+  );
+
+  detail.textContent =
+    `Microphone: ${
+      data.microphone_running ? "running" : "stopped"
+    } · Siren confidence: ${confidence}% · Peak: ${frequency} Hz`;
+}
+
+
+
+function formatSeconds(value) {
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+
+  return `${Number(value).toFixed(2)} s`;
+}
+
+
+function formatPercent(value) {
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+
+  return `${Number(value).toFixed(1)}%`;
+}
+
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+function updateAnalytics(data) {
+  document.getElementById("metric-total").textContent =
+    data.total_events ?? 0;
+
+  document.getElementById("metric-completed").textContent =
+    data.completed_events ?? 0;
+
+  document.getElementById("metric-response").textContent =
+    formatSeconds(data.average_response_time_seconds);
+
+  document.getElementById("metric-corridor").textContent =
+    formatSeconds(data.average_corridor_duration_seconds);
+
+  document.getElementById("metric-lane").textContent =
+    data.most_active_lane || "—";
+
+  document.getElementById("metric-siren").textContent =
+    formatPercent(data.average_siren_confidence_percent);
+
+  const body = document.getElementById(
+    "analytics-events-body"
+  );
+
+  const events = Array.isArray(data.recent_events)
+    ? data.recent_events
+    : [];
+
+  if (!events.length) {
+    body.innerHTML = `
+      <tr>
+        <td class="analytics-empty" colspan="7">
+          No completed emergency events yet.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = events.map(event => {
+    const eventTime =
+      event.completed_at
+      || event.authorized_at
+      || event.detected_at
+      || "—";
+
+    const sirenConfidence =
+      event.siren_confidence !== ""
+        ? formatPercent(
+            Number(event.siren_confidence || 0) * 100
+          )
+        : "—";
+
+    return `
+      <tr>
+        <td>${escapeHtml(event.event_id)}</td>
+        <td>${escapeHtml(eventTime)}</td>
+        <td>${escapeHtml(event.lane || "—")}</td>
+        <td>${escapeHtml(
+          formatSeconds(event.response_time_seconds)
+        )}</td>
+        <td>${escapeHtml(
+          formatSeconds(event.corridor_duration_seconds)
+        )}</td>
+        <td>${escapeHtml(sirenConfidence)}</td>
+        <td>${escapeHtml(event.status || "—")}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+
+async function pollAnalytics() {
+  try {
+    const response = await fetch(
+      "/analytics",
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Analytics request failed: ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+    updateAnalytics(data);
+
+  } catch (error) {
+    console.error("Analytics error:", error);
+  }
+}
+
+function updateUI(data) {
+  const mode = data.mode || "NORMAL";
+  const config = MODES[mode] || MODES.NORMAL;
+
+  const signals = data.signals || {};
+  const buzzer = Boolean(data.buzzer);
+  const intersectionClear =
+    data.intersection_clear !== false;
+
+  const ambulance = Boolean(data.ambulance);
+  const emergencyLane =
+    data.emergency_lane || null;
+
+  document.getElementById(
+    "hdr-mode"
+  ).textContent = mode;
+
+  document.getElementById(
+    "hdr-time"
+  ).textContent = currentTime();
+
+
+  const banner = document.getElementById(
+    "mode-banner"
+  );
+
+  banner.className =
+    `mode-banner ${config.banner}`;
+
+  document.getElementById(
+    "banner-label"
+  ).textContent = config.label;
+
+  document.getElementById(
+    "banner-text"
+  ).textContent = config.text;
+
+
+  const ambulanceStatus =
+    document.getElementById("amb-status");
+
+  ambulanceStatus.textContent = ambulance
+    ? "YES — 🚑 DETECTED"
+    : "NO";
+
+  ambulanceStatus.className =
+    `card-value ${ambulance ? "green" : "normal"}`;
+
+
+  const systemMode =
+    document.getElementById("sys-mode");
+
+  systemMode.textContent = mode;
+
+  systemMode.className =
+    `card-value ${config.cls}`;
+
+
+  const laneElement =
+    document.getElementById("emg-lane");
+
+  laneElement.textContent = emergencyLane
+    ? `${emergencyLane} CORRIDOR`
+    : "—";
+
+  laneElement.className =
+    `card-value ${emergencyLane ? "green" : "normal"}`;
+
+
+  document.getElementById(
+    "buzzer-icon"
+  ).className =
+    `buzzer-icon${buzzer ? " on" : ""}`;
+
+  const buzzerText =
+    document.getElementById("buzzer-text");
+
+  buzzerText.textContent =
+    buzzer ? "ACTIVE" : "OFF";
+
+  buzzerText.style.color =
+    buzzer
+      ? "var(--red)"
+      : "var(--textdim)";
+
+
+  const zoneIndicator =
+    document.getElementById("zone-indicator");
+
+  const zoneText =
+    document.getElementById("zone-text");
+
+  zoneIndicator.className =
+    `zone-indicator ${
+      intersectionClear
+        ? "clear"
+        : "blocked"
+    }`;
+
+  zoneText.innerHTML = intersectionClear
+    ? "ZONE<br>CLEAR"
+    : "ZONE<br>BLOCKED";
+
+
+  LANES.forEach(lane => {
+    setSignal(
+      lane,
+      signals[lane] || "RED"
+    );
+  });
+
+
+  updateAmbulanceArrow(
+    emergencyLane,
+    ambulance
+    || mode === "AMBULANCE_GREEN"
+    || mode === "AMBULANCE_EXIT"
+  );
+
+
+  updateVerificationPanel(data);
+
+
+  updateAnnouncementStrip(data);
+
+
+  if (mode !== lastMode) {
+    const logType =
+      mode === "NORMAL"
+      || mode === "AMBULANCE_GREEN"
+        ? "ok"
+        : "emg";
+
+    addLog(
+      `Mode → ${mode}${
+        emergencyLane
+          ? ` [${emergencyLane}]`
+          : ""
+      }`,
+      logType
+    );
+
+    lastMode = mode;
+  }
+}
+
+
+async function pollStatus() {
+  try {
+    const response = await fetch(
+      "/status",
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Status request failed: ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+
+    updateUI(data);
+
+    document.getElementById(
+      "ft-poll"
+    ).textContent = "CONNECTED · POLLING 500ms";
+
+  } catch (error) {
+    document.getElementById(
+      "ft-poll"
+    ).textContent = "CONNECTION ERROR";
+  }
+}
+
+
+voiceButton.addEventListener(
+  "click",
+  () => {
+    voiceEnabled = !voiceEnabled;
+
+    if (voiceEnabled) {
+      voiceButton.textContent =
+        "VOICE ALERTS ENABLED";
+
+      voiceButton.classList.add("enabled");
+
+      const selectedLanguage = voiceLanguageSelect.value;
+
+      const confirmationMessage =
+        selectedLanguage === "hi-IN"
+          ? "आपातकालीन आवाज़ घोषणा प्रणाली सक्रिय है।"
+          : "Emergency voice announcement system enabled.";
+
+      const confirmation =
+        new SpeechSynthesisUtterance(
+          confirmationMessage
+        );
+
+      const selectedVoice = chooseAnnouncementVoice(
+        selectedLanguage
+      );
+
+      if (selectedVoice) {
+        confirmation.voice = selectedVoice;
+        confirmation.lang = selectedVoice.lang;
+      } else {
+        confirmation.lang = selectedLanguage;
+      }
+
+      confirmation.rate = 0.92;
+      confirmation.pitch = 0.95;
+
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(
+        confirmation
+      );
+
+      addLog(
+        "Voice alerts enabled",
+        "ok"
+      );
+    } else {
+      voiceButton.textContent =
+        "ENABLE VOICE ALERTS";
+
+      voiceButton.classList.remove("enabled");
+
+      window.speechSynthesis.cancel();
+
+      lastVoiceKey = "";
+
+      addLog(
+        "Voice alerts disabled",
+        "inf"
+      );
+    }
+  }
+);
+
+
+
+
+
+voiceLanguageSelect.addEventListener(
+  "change",
+  () => {
+    window.speechSynthesis.cancel();
+    lastVoiceKey = "";
+
+    const languageName =
+      voiceLanguageSelect.value === "hi-IN"
+        ? "Hindi"
+        : "English";
+
+    addLog(
+      `Voice language → ${languageName}`,
+      "inf"
+    );
+  }
+);
+
+
+authorizationModeSelect.addEventListener(
+  "change",
+  async () => {
+    const requestedMode = authorizationModeSelect.value;
+    authorizationModeSelect.disabled = true;
+
+    try {
+      const response = await fetch(
+        "/authorization_mode",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            mode: requestedMode
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error(
+          result.error || "Unable to update mode"
+        );
+      }
+
+      addLog(
+        `Authorization mode → ${result.mode}`,
+        "inf"
+      );
+    } catch (error) {
+      addLog(
+        `Authorization mode error: ${error.message}`,
+        "emg"
+      );
+    } finally {
+      authorizationModeSelect.disabled = false;
+    }
+  }
+);
+
+
+setInterval(() => {
+  document.getElementById(
+    "hdr-time"
+  ).textContent = currentTime();
+}, 1000);
+
+
+loadVoices();
+
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+addLog("System started", "inf");
+addLog("Laptop voice announcement module ready", "inf");
+addLog("Visual and siren verification module ready", "inf");
+addLog("Polling /status every 500ms", "inf");
+
+
+setInterval(pollStatus, 500);
+setInterval(pollAnalytics, 3000);
+
+pollStatus();
+pollAnalytics();
+</script>
+
+</body>
+</html>

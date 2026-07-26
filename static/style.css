@@ -1,0 +1,26 @@
+/* Mode banner */
+.mode-banner {
+  margin: 16px auto;
+  max-width: 900px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+.banner-normal    { background: #1a2e1a; color: #7ec87e; }
+.banner-emergency { background: #2e1a1a; color: #e07070; }
+.banner-green     { background: #0d2b0d; color: #4cde4c; }
+
+/* Status pills */
+.alert-yes   { color: #ff4444; font-weight: bold; }
+.status-clear   { color: #4cde4c; font-weight: bold; }
+.status-blocked { color: #ff4444; font-weight: bold; }
+
+/* Mode text colors */
+.mode-normal              { color: #7ec87e; }
+.mode-all-red-clearing    { color: #ff4444; }
+.mode-intersection-check  { color: #f0a030; }
+.mode-ambulance-green     { color: #4cde4c; }
+.mode-ambulance-exit      { color: #4cde4c; }
+.mode-resume-clear        { color: #f0a030; }

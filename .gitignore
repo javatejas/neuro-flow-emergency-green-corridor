@@ -1,0 +1,33 @@
+﻿# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE files
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local logs and generated event data
+backend/logs/*.csv
+backend/traffic_log.txt
+*.log
+
+# Environment variables
+.env
+*.env
+
+# Temporary files
+*.tmp
+*.temp
+
+# Model training output
+runs/
+datasets/
